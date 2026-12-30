@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+data/
+preview_eye_iphone.png
