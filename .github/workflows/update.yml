@@ -3,7 +3,7 @@ name: Update Newsflash Dashboard
 on:
   schedule:
     # GitHub Actions 最短 5 分钟；UTC 时间
-    - cron: '*/5 * * * *'
+    - cron: '2,7,12,17,22,27,32,37,42,47,52,57 * * * *'
   workflow_dispatch:
 
 permissions:
