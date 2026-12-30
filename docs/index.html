@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="快讯看板">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#0c1014">
+<link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAIAAACyr5FlAAABoUlEQVR42u3doQ0AIRBFQVrA4SgIce1SFw2AwJ5cQWCSV8Fm5E825VKl35ITCA7BITgEh+AQHIJDcAgOwSHBITgEh+AQHIJDcAgOwSE4JDgEh+AQHIJDcAgOwSE4BIcEh+DQsTj6aIoNDsEhOAQHHHDAAQcccMABBxxwwAEHHHDAITgEh+CAAw444IADDgkOwSE4BIfgEByCQ3AIDsEhwSE4BIfgEByCQ0/j+PrUDg444IADDjjggAMOOOCAAw444IADDjjggAMOOOCAAw444IADDjjggAMOOCzBBIfgEByCQ3AIDsEhOFxBcAgOwSE4BIfgEByCQ3AE5CWbH29wwAEHHHDAAQcccMABBxxwwAGH4BAcggMOOOCAAw444IADDjjggMMSTHAIDsEhOASH4BAcEhyCQ3AIDsEhOASH4BAcgiMyv9nggAMOOOCAAw444IADDjjggAMOOOCAAw444IADDjjggAMOOOCAAw444IDDEkxwCA7BITgEh+AQHBIcgkNwCA7BITgEh+AQHIJDcLiC4BAcgkNwCA7BITgEhy5vAfGLlHnH/kdeAAAAAElFTkSuQmCC">
+<title>快讯看板 · BlockBeats + Odaily</title>
+<style>
+:root {
+  --bg: #0c1014; --panel: #131a21; --panel-2: #18222b; --border: #24313d;
+  --text: #e7eef4; --muted: #8fa2b2; --dim: #617484;
+  --accent: #b8f24b; --accent-2: #4fb8ff; --warn: #ffb454; --danger: #ff6b6b;
+  --up: #ff6b6b; --down: #4fd18b;
+  --new-bg: rgba(184, 242, 75, .07); --shadow: 0 8px 28px rgba(0,0,0,.28);
+  --tk-bg: #05080b; --tk-sym: #9fb0be; --tk-price: #f2f6fa;
+  --chip-active-text: #0c1014; --dot-glow: rgba(184,242,75,.5);
+}
+[data-theme="light"] {
+  --bg: #f4f6f8; --panel: #ffffff; --panel-2: #eef2f5; --border: #dce3e9;
+  --text: #16212b; --muted: #5c7080; --dim: #8798a6;
+  --accent: #4f9e00; --accent-2: #1677c8; --warn: #c47a00; --danger: #d64545;
+  --up: #d64545; --down: #1c9a5a;
+  --new-bg: rgba(79, 158, 0, .07); --shadow: 0 6px 20px rgba(20,40,60,.07);
+  --tk-bg: #16241d; --tk-sym: #9fb0be; --tk-price: #f2f6fa;
+  --chip-active-text: #ffffff; --dot-glow: rgba(79,158,0,.45);
+}
+/* 护眼模式：低蓝光暖纸色底 + 深暖灰文字，正文对比度 >= 7:1，辅助文字 >= 4.5:1 */
+[data-theme="eye"] {
+  --bg: #e3dcc9; --panel: #f3efe3; --panel-2: #e0d8c2; --border: #c9bfa5;
+  --text: #2b2a25; --muted: #4e4a41; --dim: #6a6457;
+  --accent: #566b22; --accent-2: #2d6478; --warn: #9a6314; --danger: #a63d36;
+  --up: #a3322c; --down: #1f6140;
+  --new-bg: rgba(86, 107, 34, .09); --shadow: 0 6px 20px rgba(74,62,38,.09);
+  --tk-bg: #dcd4be; --tk-sym: #5a5549; --tk-price: #26251f;
+  --chip-active-text: #f7f4ea; --dot-glow: rgba(86,107,34,.35);
+}
+[data-theme="eye"] .badge.bb { color: #8f4516; border-color: rgba(143,69,22,.35); }
+[data-theme="eye"] .badge.both { color: #f7f4ea; background: linear-gradient(90deg, #9c5222, #566b22); }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--bg); color: var(--text); overflow: hidden;
+  font: 14px/1.5 "Segoe UI", "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  display: flex; flex-direction: column; -webkit-font-smoothing: antialiased;
+}
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; border: 1px solid var(--border); background: var(--panel-2); border-radius: 7px; padding: 5px 10px; transition: .15s; }
+button:hover { border-color: var(--accent); color: var(--accent); }
+input { background: var(--panel-2); border: 1px solid var(--border); border-radius: 7px; padding: 5px 10px; outline: none; }
+input:focus { border-color: var(--accent); }
+.mono { font-family: "Cascadia Mono", Consolas, "SF Mono", monospace; font-variant-numeric: tabular-nums; }
+
+header { background: var(--panel); border-bottom: 1px solid var(--border); padding: calc(10px + env(safe-area-inset-top)) 14px 9px; flex: none; z-index: 5; }
+.ticker-bar { display: flex; align-items: center; gap: 2px; margin: calc(-10px - env(safe-area-inset-top)) -14px 9px; padding: calc(6px + env(safe-area-inset-top)) 10px 6px;
+  background: var(--tk-bg); border-bottom: 1px solid var(--border); }
+.tk { flex: 1 1 0; min-width: 0; display: flex; align-items: baseline; justify-content: center; gap: 4px; white-space: nowrap; }
+.tk-sym { color: var(--tk-sym); font-weight: 700; font-size: 10.5px; }
+.tk-price { color: var(--tk-price); font-weight: 650; font-size: 11.5px; }
+.tk-dir { font-size: 9px; line-height: 1; }
+.tk-dir.up { color: var(--up); }
+.tk-dir.down { color: var(--down); }
+.top-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.brand { display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 700; letter-spacing: .3px; margin-right: auto; white-space: nowrap; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 0 var(--dot-glow); animation: pulse 2s infinite; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 var(--dot-glow);} 70% { box-shadow: 0 0 0 7px transparent;} 100% { box-shadow: 0 0 0 0 transparent;} }
+.countdown { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.refreshing { color: var(--accent); }
+.icon-btn { padding: 4px 7px; font-size: 11.5px; }
+#topBtn { opacity: .55; transition: .15s; }
+#topBtn.active, #topBtn:hover { opacity: 1; border-color: var(--accent-2); color: var(--accent-2); }
+.toolbar { display: flex; align-items: center; gap: 8px; margin-top: 9px; flex-wrap: wrap; }
+.chips { display: flex; gap: 5px; flex-wrap: wrap; }
+.chip { font-size: 12px; padding: 4px 9px; border-radius: 999px; }
+.chip.active { background: var(--accent); color: var(--chip-active-text); border-color: var(--accent); font-weight: 650; }
+.search { flex: 1 1 140px; min-width: 110px; max-width: 280px; }
+.status-row { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; font-size: 11px; color: var(--muted); }
+.src-status { display: inline-flex; align-items: center; gap: 5px; padding: 2px 8px; border-radius: 5px; background: var(--panel-2); border: 1px solid var(--border); }
+.src-status .sdot { width: 6px; height: 6px; border-radius: 50%; background: var(--dim); }
+.src-status.ok .sdot { background: var(--accent); }
+.src-status.err .sdot { background: var(--danger); }
+.src-status.err { color: var(--danger); }
+
+.banner { flex: none; background: var(--new-bg); border-bottom: 1px solid var(--border); color: var(--accent);
+  font-size: 12px; padding: 6px 14px; text-align: center; cursor: pointer; display: none; font-weight: 600; }
+.banner.show { display: block; }
+
+main { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; scroll-behavior: smooth; padding: 10px 12px calc(24px + env(safe-area-inset-bottom)); }
+main::-webkit-scrollbar { width: 7px; }
+main::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+.grid { display: flex; flex-direction: column; gap: 8px; max-width: 1180px; margin: 0 auto; }
+.card { background: var(--panel); border: 1px solid var(--border); border-radius: 9px; padding: 10px 12px; transition: border-color .15s, background .2s; }
+.card:hover { border-color: var(--accent-2); }
+.card.is-new { border-left: 3px solid var(--accent); background: var(--new-bg); }
+.card-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 5px; font-size: 11px; }
+.time { color: var(--accent-2); font-weight: 700; font-size: 12px; }
+.badge { font-size: 10px; padding: 1px 6px; border-radius: 4px; font-weight: 700; letter-spacing: .3px; border: 1px solid var(--border); }
+.badge.bb { color: #ff9f6b; border-color: rgba(255,159,107,.35); }
+.badge.od { color: var(--accent); border-color: rgba(184,242,75,.35); }
+.badge.both { color: #fff; background: linear-gradient(90deg, rgba(255,159,107,.8), rgba(145,214,40,.85)); border: none; }
+.new-tag { color: var(--accent); font-weight: 800; font-size: 10px; letter-spacing: .6px; }
+.age { margin-left: auto; color: var(--dim); }
+.title { font-size: 14px; font-weight: 650; line-height: 1.45; margin: 0 0 5px; }
+.title a { color: var(--text); text-decoration: none; }
+.title a:hover { color: var(--accent); text-decoration: underline; }
+.body { color: var(--muted); font-size: 12.5px; line-height: 1.6; white-space: pre-line; margin: 0; }
+.body.clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.card-foot { display: flex; align-items: center; gap: 10px; margin-top: 6px; flex-wrap: wrap; font-size: 11px; }
+.more { color: var(--accent-2); background: none; border: none; padding: 0; font-size: 11px; }
+.more:hover { text-decoration: underline; }
+.dup-links { display: flex; gap: 8px; color: var(--dim); }
+.dup-links a { color: var(--muted); text-decoration: none; }
+.dup-links a:hover { color: var(--accent); }
+.empty { text-align: center; color: var(--dim); padding: 40px 10px; font-size: 13px; }
+@media (min-width: 900px) {
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+}
+@media (min-width: 1400px) {
+  .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="ticker-bar" id="tickerBar" title="Odaily 快讯页顶部行情"></div>
+  <div class="top-row">
+    <div class="brand"><span class="dot"></span>快讯看板</div>
+    <span class="countdown mono" id="countdown">加载中…</span>
+    <button class="icon-btn" id="refreshBtn" title="重新拉取最新数据">刷新</button>
+    <button class="icon-btn" id="topBtn" title="回到顶部">↑ 顶部</button>
+    <button class="icon-btn" id="themeBtn" title="切换显示模式（夜间 / 日间 / 护眼）">夜间</button>
+  </div>
+  <div class="toolbar">
+    <div class="chips" id="chips">
+      <button class="chip active" data-filter="all">全部</button>
+      <button class="chip" data-filter="blockbeats">BlockBeats</button>
+      <button class="chip" data-filter="odaily">Odaily</button>
+      <button class="chip" data-filter="merged">双源合并</button>
+    </div>
+    <input class="search" id="search" type="search" placeholder="搜索快讯…" autocomplete="off">
+  </div>
+  <div class="status-row" id="sourceStatus"></div>
+</header>
+<div class="banner" id="banner"></div>
+<main id="main"><div class="grid" id="feed"></div></main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s || '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const safeUrl = (u) => /^https?:\/\//i.test(u || '') ? u : '#';
+
+const THEMES = ['dark', 'light', 'eye'];
+const THEME_LABELS = {dark: '夜间', light: '日间', eye: '护眼'};
+const THEME_COLORS = {dark: '#0c1014', light: '#f4f6f8', eye: '#e3dcc9'};
+const savedTheme = localStorage.getItem('nf_theme');
+let state = {
+  items: [], status: null, filter: localStorage.getItem('nf_filter') || 'all',
+  theme: THEMES.includes(savedTheme) ? savedTheme : 'dark',
+  knownIds: new Set(), pendingNew: 0, known: false,
+  search: '', expanded: new Set(), refreshing: false, lastFetch: 0
+};
+function applyTheme() {
+  document.documentElement.dataset.theme = state.theme;
+  $('themeBtn').textContent = THEME_LABELS[state.theme];
+  $('themeBtn').title = `当前：${THEME_LABELS[state.theme]}模式，点击切换（夜间 / 日间 / 护眼）`;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', THEME_COLORS[state.theme]);
+  localStorage.setItem('nf_theme', state.theme);
+}
+applyTheme();
+
+function setFilter(f) {
+  state.filter = f;
+  localStorage.setItem('nf_filter', f);
+  document.querySelectorAll('.chip').forEach(b => b.classList.toggle('active', b.dataset.filter === f));
+  render();
+}
+document.querySelectorAll('.chip').forEach(b => b.onclick = () => setFilter(b.dataset.filter));
+$('search').oninput = (e) => { state.search = e.target.value.trim().toLowerCase(); render(); };
+$('themeBtn').onclick = () => {
+  state.theme = THEMES[(THEMES.indexOf(state.theme) + 1) % THEMES.length];
+  applyTheme();
+};
+$('refreshBtn').onclick = () => { load(true); };
+$('topBtn').onclick = () => { $('main').scrollTo({top: 0, behavior: 'smooth'}); };
+$('main').onscroll = () => { $('topBtn').classList.toggle('active', $('main').scrollTop > 160); };
+$('banner').onclick = () => { state.pendingNew = 0; $('banner').classList.remove('show'); $('main').scrollTo({top:0, behavior:'smooth'}); };
+
+function ageText(ts) {
+  const s = Math.max(0, Math.floor(Date.now()/1000) - ts);
+  if (s < 60) return '刚刚';
+  if (s < 3600) return Math.floor(s/60) + ' 分钟前';
+  if (s < 86400) return Math.floor(s/3600) + ' 小时前';
+  return Math.floor(s/86400) + ' 天前';
+}
+
+function fmtPrice(p) {
+  const s = String(p || '');
+  if (!/^\d+(\.\d+)?$/.test(s)) return '--';
+  const [i, d] = s.split('.');
+  const int = Number(i).toLocaleString('en-US');
+  return d ? int + '.' + d : int;
+}
+
+function renderTickers(tickers, updatedAt) {
+  const syms = ['BTC', 'ETH', 'SOL', 'BNB'];
+  const time = updatedAt ? new Date(updatedAt * 1000).toLocaleTimeString('zh-CN', {hour12: false}) : '--';
+  $('tickerBar').title = `Odaily 快讯页顶部行情 · 每 5 分钟更新 · 上次 ${time}`;
+  $('tickerBar').innerHTML = syms.map(sym => {
+    const v = (tickers || {})[sym];
+    const dir = v && v.direction ? v.direction : '';
+    const arrow = dir === 'up' ? '▲' : dir === 'down' ? '▼' : '';
+    return `<span class="tk"><span class="tk-sym">${sym}</span><span class="tk-price mono">${v ? fmtPrice(v.price) : '--'}</span>${arrow ? `<span class="tk-dir ${dir}">${arrow}</span>` : ''}</span>`;
+  }).join('');
+}
+
+function renderStatus(st) {
+  if (!st) return;
+  const rows = Object.entries(st.sources || {}).map(([k, v]) => {
+    const name = k === 'blockbeats' ? 'BlockBeats' : 'Odaily';
+    const cls = v.ok === true ? 'ok' : v.ok === false ? 'err' : '';
+    const tip = v.error ? ` title="${esc(v.error)}"` : ` title="通道: ${esc(v.engine || '-')}"`;
+    return `<span class="src-status ${cls}"${tip}><span class="sdot"></span>${name} ${v.ok ? '· ' + v.count + ' 条' : v.ok === false ? '· 抓取异常' : '· 待抓取'}</span>`;
+  });
+  rows.push(`<span class="src-status" title="按快讯发布时间排序，只保留近 24 小时"><span class="sdot" style="background:var(--accent-2)"></span>近 24 小时 · 已覆盖 ${st.coverage_hours || 0}h</span>`);
+  rows.push(`<span class="src-status" title="两站相同/近似快讯只显示一条"><span class="sdot" style="background:var(--accent-2)"></span>去重合并 ${st.dedup_merged || 0} 次</span>`);
+  $('sourceStatus').innerHTML = rows.join('');
+
+  const upd = state.lastFetch ? new Date(state.lastFetch * 1000).toLocaleTimeString('zh-CN', {hour12: false}) : '--';
+  const pub = (st && st.updated_at) ? new Date(st.updated_at * 1000).toLocaleTimeString('zh-CN', {hour12: false}) : '--';
+  $('countdown').textContent = `更新 ${pub}`;
+  $('countdown').title = `云端数据生成于 ${pub}，本地查看于 ${upd}；每 5 分钟自动更新`;
+}
+
+function render() {
+  const q = state.search;
+  const sorted = [...state.items].sort((a, b) => (b.published_at || 0) - (a.published_at || 0));
+  const items = sorted.filter(it => {
+    if (state.filter === 'merged' && !(it.merged || (it.sources && Object.keys(it.sources).length > 1))) return false;
+    if (['blockbeats','odaily'].includes(state.filter)) {
+      const has = (it.sources && it.sources[state.filter]) || it.source === state.filter;
+      if (!has) return false;
+    }
+    if (q && !((it.title + ' ' + (it.body || '')).toLowerCase().includes(q))) return false;
+    return true;
+  });
+
+  if (!items.length) {
+    $('feed').innerHTML = '<div class="empty">暂无符合条件的快讯<br><small>数据由 GitHub Actions 每 5 分钟自动更新</small></div>';
+    return;
+  }
+
+  $('feed').innerHTML = items.map(it => {
+    const srcs = it.sources || {[it.source]: it.url};
+    const keys = Object.keys(srcs);
+    const badge = keys.length > 1
+      ? '<span class="badge both">双源</span>'
+      : `<span class="badge ${it.source === 'blockbeats' ? 'bb' : 'od'}">${it.source === 'blockbeats' ? 'BlockBeats' : 'Odaily'}</span>`;
+    const allBadges = keys.map(k => `<span class="badge ${k === 'blockbeats' ? 'bb' : 'od'}">${k === 'blockbeats' ? 'BB' : 'OD'}</span>`).join('');
+    const body = it.body || '';
+    const isExpanded = state.expanded.has(it.id);
+    const long = body.length > 170;
+    const links = keys.length > 1
+      ? `<span class="dup-links">${keys.map(k => `<a href="${esc(safeUrl(srcs[k]))}" target="_blank" rel="noopener">${k === 'blockbeats' ? 'BlockBeats 原文 ↗' : 'Odaily 原文 ↗'}</a>`).join('')}</span>`
+      : '';
+    return `<article class="card ${it.is_new ? 'is-new' : ''}">
+      <div class="card-head">
+        <span class="time mono">${esc(it.time_text || '')}</span>
+        ${badge}${keys.length > 1 ? allBadges : ''}
+        ${it.is_new ? '<span class="new-tag">NEW</span>' : ''}
+        <span class="age">${ageText(it.published_at)}</span>
+      </div>
+      <h3 class="title"><a href="${esc(safeUrl(it.url))}" target="_blank" rel="noopener">${esc(it.title)}</a></h3>
+      ${body ? `<p class="body ${long && !isExpanded ? 'clamp' : ''}">${esc(body)}</p>` : ''}
+      <div class="card-foot">
+        ${long ? `<button class="more" data-expand="${esc(it.id)}">${isExpanded ? '收起' : '展开全文'}</button>` : ''}
+        ${links}
+      </div>
+    </article>`;
+  }).join('');
+
+  document.querySelectorAll('[data-expand]').forEach(el => el.onclick = () => {
+    const id = el.dataset.expand;
+    if (state.expanded.has(id)) state.expanded.delete(id); else state.expanded.add(id);
+    render();
+  });
+}
+
+function tick() {
+  if (state.status) renderStatus(state.status);
+  // 每分钟自动检查一次 news.json（云端每 5 分钟生成新版本）
+  if (Date.now()/1000 - state.lastFetch >= 60) load(false);
+}
+setInterval(tick, 1000);
+
+async function load(manual = false) {
+  if (state.refreshing) return;
+  state.refreshing = true;
+  if (manual) { $('refreshBtn').textContent = '拉取中…'; $('refreshBtn').classList.add('refreshing'); }
+  try {
+    const res = await fetch('news.json?t=' + Date.now(), {cache: 'no-store'});
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    const items = data.items || [];
+    state.lastFetch = Math.floor(Date.now()/1000);
+    const prevKnown = new Set(state.knownIds);
+    if (state.known) {
+      const fresh = items.filter(it => !prevKnown.has(it.id) && (Date.now()/1000 - it.published_at < 1800));
+      if (fresh.length) {
+        state.pendingNew += fresh.length;
+        $('banner').textContent = `${fresh.length} 条新快讯，点击回到顶部 ↑`;
+        $('banner').classList.add('show');
+      }
+    } else {
+      state.known = true;
+    }
+    // 记录已知 ID（最多保留 800 条）
+    const known = new Set(items.map(x => x.id));
+    prevKnown.forEach(id => known.add(id));
+    state.knownIds = new Set([...known].slice(-800));
+    try { localStorage.setItem('nf_known_ids', JSON.stringify([...state.knownIds])); } catch(e) {}
+    state.items = items.map(it => ({...it, is_new: state.known && !prevKnown.has(it.id) && (Date.now()/1000 - it.published_at < 300)}));
+    state.status = data.status;
+    renderTickers(state.status && state.status.tickers, state.status && state.status.tickers_at);
+    renderStatus(state.status);
+    render();
+  } catch (e) {
+    $('countdown').textContent = '数据加载失败，正在重试…';
+  } finally {
+    state.refreshing = false;
+    $('refreshBtn').textContent = '刷新';
+    $('refreshBtn').classList.remove('refreshing');
+  }
+}
+try {
+  const saved = JSON.parse(localStorage.getItem('nf_known_ids') || '[]');
+  if (Array.isArray(saved) && saved.length) { state.knownIds = new Set(saved); state.known = true; }
+} catch(e) {}
+load();
+</script>
+</body>
+</html>
