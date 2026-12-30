@@ -7,10 +7,17 @@
 from __future__ import annotations
 
 import json
+import os
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+
+# 两站列表页只给北京时间 HH:MM 与自然日，必须让解析时区与站点一致；
+# GitHub Actions runner 默认 UTC，不设 TZ 会把 BlockBeats 条目整体错算一天。
+if hasattr(time, "tzset"):
+    os.environ.setdefault("TZ", "Asia/Shanghai")
+    time.tzset()
 
 import collector
 from dedup import is_duplicate, merge_item
