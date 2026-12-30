@@ -69,6 +69,7 @@ header { background: var(--panel); border-bottom: 1px solid var(--border); paddi
 .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 0 var(--dot-glow); animation: pulse 2s infinite; }
 @keyframes pulse { 0% { box-shadow: 0 0 0 0 var(--dot-glow);} 70% { box-shadow: 0 0 0 7px transparent;} 100% { box-shadow: 0 0 0 0 transparent;} }
 .countdown { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.countdown.overdue { color: var(--warn); }
 .refreshing { color: var(--accent); }
 .icon-btn { padding: 4px 7px; font-size: 11.5px; }
 #topBtn { opacity: .55; transition: .15s; }
@@ -161,7 +162,7 @@ let state = {
   items: [], status: null, filter: localStorage.getItem('nf_filter') || 'all',
   theme: THEMES.includes(savedTheme) ? savedTheme : 'dark',
   knownIds: new Set(), pendingNew: 0, known: false,
-  search: '', expanded: new Set(), refreshing: false, lastFetch: 0
+  search: '', expanded: new Set(), refreshing: false, lastFetch: 0, nextRefresh: 0
 };
 function applyTheme() {
   document.documentElement.dataset.theme = state.theme;
@@ -218,6 +219,30 @@ function renderTickers(tickers, updatedAt) {
   }).join('');
 }
 
+function fmtClock(ts) {
+  const d = new Date(ts * 1000);
+  const p = n => String(n).padStart(2, '0');
+  return `${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
+}
+
+function renderCountdown() {
+  const el = $('countdown');
+  if (!state.nextRefresh) return;
+  const base = fmtClock(state.nextRefresh - 300);
+  const left = state.nextRefresh - Math.floor(Date.now() / 1000);
+  if (left > 0) {
+    const m = Math.floor(left / 60), s = left % 60;
+    el.textContent = `更新 ${base} · ${m}:${String(s).padStart(2, '0')} 后刷新`;
+    el.title = `云端数据生成于 ${base}；预计 ${fmtClock(state.nextRefresh)} 更新下一版（每 5 分钟一轮）`;
+    el.classList.remove('overdue');
+  } else {
+    const late = Math.floor(-left / 60);
+    el.textContent = `更新 ${base} · 等待新数据${late >= 1 ? `（已延迟 ${late} 分钟）` : ''}`;
+    el.title = `云端数据生成于 ${base}；已超过预计刷新时间，正在等待 GitHub Actions 新版本`;
+    el.classList.add('overdue');
+  }
+}
+
 function renderStatus(st) {
   if (!st) return;
   const rows = Object.entries(st.sources || {}).map(([k, v]) => {
@@ -230,10 +255,8 @@ function renderStatus(st) {
   rows.push(`<span class="src-status" title="两站相同/近似快讯只显示一条"><span class="sdot" style="background:var(--accent-2)"></span>去重合并 ${st.dedup_merged || 0} 次</span>`);
   $('sourceStatus').innerHTML = rows.join('');
 
-  const upd = state.lastFetch ? new Date(state.lastFetch * 1000).toLocaleTimeString('zh-CN', {hour12: false}) : '--';
-  const pub = (st && st.updated_at) ? new Date(st.updated_at * 1000).toLocaleTimeString('zh-CN', {hour12: false}) : '--';
-  $('countdown').textContent = `更新 ${pub}`;
-  $('countdown').title = `云端数据生成于 ${pub}，本地查看于 ${upd}；每 5 分钟自动更新`;
+  state.nextRefresh = st.updated_at ? st.updated_at + 300 : 0;
+  renderCountdown();
 }
 
 function render() {
@@ -291,9 +314,9 @@ function render() {
 }
 
 function tick() {
-  if (state.status) renderStatus(state.status);
-  // 每分钟自动检查一次 news.json（云端每 5 分钟生成新版本）
-  if (Date.now()/1000 - state.lastFetch >= 60) load(false);
+  renderCountdown();
+  // 每 20 秒检查一次 news.json（云端每 5 分钟生成新版本），新版本上线后尽快呈现
+  if (Date.now()/1000 - state.lastFetch >= 20) load(false);
 }
 setInterval(tick, 1000);
 
@@ -329,7 +352,7 @@ async function load(manual = false) {
     renderStatus(state.status);
     render();
   } catch (e) {
-    $('countdown').textContent = '数据加载失败，正在重试…';
+    $('countdown').title = '数据加载失败，正在自动重试…';
   } finally {
     state.refreshing = false;
     $('refreshBtn').textContent = '刷新';
