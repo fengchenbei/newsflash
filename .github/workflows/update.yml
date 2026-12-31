@@ -54,16 +54,26 @@ jobs:
             echo "=== Round $i/12 at $(date '+%F %T %Z') ==="
             # 每轮独立容错：任何 git/网络异常都不会中断整个 12 轮循环
             if python collect.py; then
-              git add docs/news.json
-              if ! git diff --cached --quiet; then
-                git commit -m "chore: update newsflash $(date -u +%Y-%m-%dT%H:%M:%SZ)" || true
-              fi
+              # 关键：dispatch/schedule 运行会检出触发时刻的旧提交，
+              # 期间若有别的轮次推过新提交，直接 push 会 non-fast-forward。
+              # 先备份本轮产物，硬同步到远端最新 main，再放回产物提交，
+              # 这样永远是快进推送，不会因 news.json 冲突卡死。
+              cp docs/news.json /tmp/news.new.json
               for attempt in 1 2 3; do
-                if git diff --quiet HEAD origin/main 2>/dev/null; then break; fi
-                if git push; then break; fi
-                echo "push failed (attempt $attempt), rebase and retry"
                 git fetch origin main || true
-                git rebase origin/main || { git rebase --abort || true; }
+                git reset --hard origin/main || true
+                cp /tmp/news.new.json docs/news.json
+                git add docs/news.json
+                if git diff --cached --quiet; then
+                  echo "Round $i: remote already has identical news.json"
+                  break
+                fi
+                git commit -m "chore: update newsflash $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+                if git push; then
+                  echo "Round $i: pushed at $(date '+%F %T %Z')"
+                  break
+                fi
+                echo "Round $i: push failed (attempt $attempt), resync and retry"
                 sleep 5
               done
             else
