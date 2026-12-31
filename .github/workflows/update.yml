@@ -25,6 +25,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Setup Python
         uses: actions/setup-python@v5
@@ -50,19 +52,22 @@ jobs:
           for i in $(seq 1 12); do
             T0=$(date +%s)
             echo "=== Round $i/12 at $(date '+%F %T %Z') ==="
+            # 每轮独立容错：任何 git/网络异常都不会中断整个 12 轮循环
             if python collect.py; then
               git add docs/news.json
               if ! git diff --cached --quiet; then
-                git commit -m "chore: update newsflash $(date -u +%Y-%m-%dT%H:%M:%SZ)"
-                if ! git push; then
-                  git pull --rebase || true
-                  git push
-                fi
-              else
-                echo "No changes to commit"
+                git commit -m "chore: update newsflash $(date -u +%Y-%m-%dT%H:%M:%SZ)" || true
               fi
+              for attempt in 1 2 3; do
+                if git diff --quiet HEAD origin/main 2>/dev/null; then break; fi
+                if git push; then break; fi
+                echo "push failed (attempt $attempt), rebase and retry"
+                git fetch origin main || true
+                git rebase origin/main || { git rebase --abort || true; }
+                sleep 5
+              done
             else
-              echo "Collect failed in round $i; keep previous docs/news.json"
+              echo "collect.py failed in round $i; keep previous docs/news.json"
             fi
             if [ "$i" -lt 12 ]; then
               ELAPSED=$(( $(date +%s) - T0 ))
